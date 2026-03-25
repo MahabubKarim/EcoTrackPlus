@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ── Base app theme (dark) ─────────────────────────────────── -->
+    <style name="Theme.EcoTrackPlus" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background_dark</item>
+        <item name="android:statusBarColor">@color/splash_background_dark</item>
+        <item name="android:navigationBarColor">@color/splash_background_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <!-- ── Splash screen theme (dark) ────────────────────────────── -->
+    <style name="Theme.EcoTrackPlus.Splash" parent="Theme.EcoTrackPlus">
+        <item name="android:windowBackground">@color/splash_background_dark</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <!-- ── Main activity theme (dark) ────────────────────────────── -->
+    <style name="Theme.EcoTrackPlus.Main" parent="Theme.EcoTrackPlus">
+        <item name="android:windowBackground">@color/main_background_dark</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- ── Dark-specific colors ────────────────────────────────────── -->
+    <color name="splash_background_dark">#060E0A</color>
+    <color name="main_background_dark">#0A0A0A</color>
+
+</resources>

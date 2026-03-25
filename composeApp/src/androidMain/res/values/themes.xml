@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ── Base app theme (light) ─────────────────────────────────── -->
+    <style name="Theme.EcoTrackPlus" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <!-- ── Splash screen theme (light) — applied to SplashActivity only ─ -->
+    <style name="Theme.EcoTrackPlus.Splash" parent="Theme.EcoTrackPlus">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <!-- ── Main activity theme (light) ────────────────────────────── -->
+    <style name="Theme.EcoTrackPlus.Main" parent="Theme.EcoTrackPlus">
+        <item name="android:windowBackground">@color/main_background_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <!-- ── Colors ───────────────────────────────────────────────────── -->
+    <color name="splash_background">#F0FAF4</color>
+    <color name="main_background_light">#F0FAF4</color>
+    <color name="eco_green">#22C55E</color>
+    <color name="eco_dark_bg">#0A0A0A</color>
+    <color name="main_background_dark">#0A0A0A</color>
+
+</resources>

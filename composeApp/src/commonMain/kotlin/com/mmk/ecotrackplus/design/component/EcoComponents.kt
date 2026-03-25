@@ -314,6 +314,7 @@ fun WeeklyBarChart(
                 text = label,
                 style = TextStyle(fontSize = 12.sp, color = labelColor)
             )
+
             drawText(
                 textLayoutResult = textLayoutResult,
                 topLeft = Offset(

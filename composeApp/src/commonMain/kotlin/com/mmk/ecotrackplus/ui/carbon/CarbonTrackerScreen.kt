@@ -130,7 +130,7 @@ fun CarbonTrackerContent(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "Carbon Tracker 🌍",
+            text = "EcoTrack+ 🌍",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)

@@ -12,7 +12,6 @@ plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
-    alias(libs.plugins.composeHotReload)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.googleServices)
     alias(libs.plugins.buildKonfig)
@@ -62,8 +61,6 @@ kotlin {
 
             implementation(libs.ktor.client.okhttp)
 
-            implementation(libs.datastore.preferences)
-
             implementation(libs.grpc.android)
             implementation(libs.grpc.okhttp)
             implementation(libs.grpc.stub)
@@ -95,6 +92,10 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.content.negotiation)
             implementation(libs.ktor.serialization.json)
+
+            // DataStore
+            implementation(libs.datastore.preferences)
+            implementation(libs.datastore.preferences.core)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
