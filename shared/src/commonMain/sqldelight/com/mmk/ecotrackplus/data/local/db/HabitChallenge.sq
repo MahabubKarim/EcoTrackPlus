@@ -1,0 +1,68 @@
+-- EcoTrack+ · HabitChallenge.sq
+
+CREATE TABLE IF NOT EXISTS HabitChallenge (
+    id                  TEXT    NOT NULL PRIMARY KEY,
+    title               TEXT    NOT NULL,
+    description         TEXT    NOT NULL,
+    category            TEXT    NOT NULL,
+    durationDays        INTEGER NOT NULL,
+    co2SavedKgPerDay    REAL    NOT NULL,
+    iconEmoji           TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS UserChallenge (
+    id                  TEXT    NOT NULL PRIMARY KEY,
+    userId              TEXT    NOT NULL,
+    challengeId         TEXT    NOT NULL REFERENCES HabitChallenge(id),
+    startDateIso        TEXT    NOT NULL,
+    currentStreakDays   INTEGER NOT NULL DEFAULT 0,
+    longestStreakDays   INTEGER NOT NULL DEFAULT 0,
+    completedDaysJson   TEXT    NOT NULL DEFAULT '[]',
+    isCompleted         INTEGER NOT NULL DEFAULT 0,
+    badgeEarned         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS Badge (
+    id          TEXT    NOT NULL PRIMARY KEY,
+    userId      TEXT    NOT NULL,
+    title       TEXT    NOT NULL,
+    description TEXT    NOT NULL,
+    tier        TEXT    NOT NULL,
+    iconEmoji   TEXT    NOT NULL,
+    earnedAtIso TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_challenge_user ON UserChallenge(userId);
+CREATE INDEX IF NOT EXISTS idx_badge_user          ON Badge(userId);
+
+selectAllChallenges:
+SELECT * FROM HabitChallenge ORDER BY durationDays ASC;
+
+insertChallenge:
+INSERT OR REPLACE INTO HabitChallenge VALUES (?, ?, ?, ?, ?, ?, ?);
+
+selectUserChallenges:
+SELECT uc.*, hc.title AS challengeTitle, hc.iconEmoji AS challengeEmoji
+FROM UserChallenge uc
+JOIN HabitChallenge hc ON uc.challengeId = hc.id
+WHERE uc.userId = ?
+ORDER BY uc.startDateIso DESC;
+
+insertUserChallenge:
+INSERT OR REPLACE INTO UserChallenge
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateUserChallenge:
+UPDATE UserChallenge
+SET currentStreakDays = ?, longestStreakDays = ?, completedDaysJson = ?,
+    isCompleted = ?, badgeEarned = ?
+WHERE id = ?;
+
+completedChallengeCount:
+SELECT COUNT(*) FROM UserChallenge WHERE userId = ? AND isCompleted = 1;
+
+selectBadgesForUser:
+SELECT * FROM Badge WHERE userId = ? ORDER BY earnedAtIso DESC;
+
+insertBadge:
+INSERT OR REPLACE INTO Badge VALUES (?, ?, ?, ?, ?, ?, ?);

@@ -1,0 +1,87 @@
+-- EcoTrack+ · CarbonEntry.sq
+-- SQLDelight generates fully type-safe Kotlin from this file.
+
+CREATE TABLE IF NOT EXISTS CarbonEntry (
+    id          TEXT    NOT NULL PRIMARY KEY,
+    userId      TEXT    NOT NULL,
+    category    TEXT    NOT NULL,
+    subType     TEXT    NOT NULL,
+    quantity    REAL    NOT NULL,
+    unit        TEXT    NOT NULL,
+    co2Kg       REAL    NOT NULL,
+    dateIso     TEXT    NOT NULL,
+    note        TEXT,
+    isSynced    INTEGER NOT NULL DEFAULT 0,
+    createdAt   TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_carbon_user_date ON CarbonEntry(userId, dateIso);
+CREATE INDEX IF NOT EXISTS idx_carbon_user_category ON CarbonEntry(userId, category);
+CREATE INDEX IF NOT EXISTS idx_carbon_synced ON CarbonEntry(userId, isSynced);
+
+insertEntry:
+INSERT OR REPLACE INTO CarbonEntry
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteEntry:
+DELETE FROM CarbonEntry WHERE id = ?;
+
+selectAllForUser:
+SELECT * FROM CarbonEntry
+WHERE userId = ?
+ORDER BY dateIso DESC, createdAt DESC;
+
+selectByDate:
+SELECT * FROM CarbonEntry
+WHERE userId = ? AND dateIso = ?
+ORDER BY createdAt DESC;
+
+dailyTotal:
+SELECT COALESCE(SUM(co2Kg), 0.0) FROM CarbonEntry
+WHERE userId = ? AND dateIso = ?;
+
+weeklyTotals:
+SELECT dateIso, SUM(co2Kg) AS total, COUNT(*) AS entryCount
+FROM CarbonEntry
+WHERE userId = ? AND dateIso >= ?
+GROUP BY dateIso
+ORDER BY dateIso ASC;
+
+monthlyTotal:
+SELECT COALESCE(SUM(co2Kg), 0.0) FROM CarbonEntry
+WHERE userId = ? AND dateIso >= ? AND dateIso < ?;
+
+categoryTotals:
+SELECT category, SUM(co2Kg) AS total
+FROM CarbonEntry
+WHERE userId = ?
+GROUP BY category
+ORDER BY total DESC;
+
+categoryTotalsForDateRange:
+SELECT category, SUM(co2Kg) AS total
+FROM CarbonEntry
+WHERE userId = ? AND dateIso >= ? AND dateIso <= ?
+GROUP BY category
+ORDER BY total DESC;
+
+unsyncedEntries:
+SELECT * FROM CarbonEntry WHERE userId = ? AND isSynced = 0;
+
+markSynced:
+UPDATE CarbonEntry SET isSynced = 1 WHERE id IN ?;
+
+countEntriesForUser:
+SELECT COUNT(*) FROM CarbonEntry WHERE userId = ?;
+
+totalForUser:
+SELECT COALESCE(SUM(co2Kg), 0.0) FROM CarbonEntry WHERE userId = ?;
+
+entriesCountByDate:
+SELECT COUNT(DISTINCT dateIso) AS daysTracked FROM CarbonEntry WHERE userId = ?;
+
+recentEntries:
+SELECT * FROM CarbonEntry
+WHERE userId = ?
+ORDER BY dateIso DESC, createdAt DESC
+LIMIT ?;

@@ -1,0 +1,6 @@
+# Project exclude paths
+/.gradle/
+/build/
+/composeApp/build/
+/google-drive-api/build/
+/shared/build/

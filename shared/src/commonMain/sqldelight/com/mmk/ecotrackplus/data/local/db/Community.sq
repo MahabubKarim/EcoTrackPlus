@@ -1,0 +1,124 @@
+-- EcoTrack+ · Community.sq
+
+CREATE TABLE IF NOT EXISTS EcoLocation (
+    id                  TEXT    NOT NULL PRIMARY KEY,
+    title               TEXT    NOT NULL,
+    description         TEXT    NOT NULL,
+    type                TEXT    NOT NULL,
+    latitude            REAL    NOT NULL,
+    longitude           REAL    NOT NULL,
+    address             TEXT,
+    submittedByUserId   TEXT    NOT NULL,
+    submittedAtIso      TEXT    NOT NULL,
+    verifiedCount       INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS CommunityEvent (
+    id                  TEXT    NOT NULL PRIMARY KEY,
+    title               TEXT    NOT NULL,
+    description         TEXT    NOT NULL,
+    locationId          TEXT    NOT NULL REFERENCES EcoLocation(id),
+    eventDateIso        TEXT    NOT NULL,
+    organizer           TEXT    NOT NULL,
+    participantCount    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS EduArticle (
+    id                  TEXT    NOT NULL PRIMARY KEY,
+    title               TEXT    NOT NULL,
+    summary             TEXT    NOT NULL,
+    contentUrl          TEXT    NOT NULL,
+    contentType         TEXT    NOT NULL,
+    sdgGoal             TEXT    NOT NULL,
+    readingTimeMinutes  INTEGER NOT NULL,
+    rating              REAL    NOT NULL DEFAULT 0.0,
+    source              TEXT    NOT NULL,
+    publishedAtIso      TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS GreenProduct (
+    id                  TEXT    NOT NULL PRIMARY KEY,
+    name                TEXT    NOT NULL,
+    description         TEXT    NOT NULL,
+    brand               TEXT    NOT NULL,
+    priceUsd            REAL    NOT NULL,
+    imageUrl            TEXT,
+    ecoScore            TEXT    NOT NULL,
+    co2SavedKgPerYear   REAL    NOT NULL,
+    tagsJson            TEXT    NOT NULL DEFAULT '[]',
+    rating              REAL    NOT NULL DEFAULT 0.0,
+    reviewCount         INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS EcoTip (
+    id                  TEXT    NOT NULL PRIMARY KEY,
+    userId              TEXT    NOT NULL,
+    title               TEXT    NOT NULL,
+    body                TEXT    NOT NULL,
+    category            TEXT    NOT NULL,
+    estimatedCO2SaveKg  REAL    NOT NULL,
+    priority            TEXT    NOT NULL,
+    source              TEXT    NOT NULL,
+    createdAtIso        TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_eco_location_type ON EcoLocation(type);
+CREATE INDEX IF NOT EXISTS idx_event_date        ON CommunityEvent(eventDateIso);
+CREATE INDEX IF NOT EXISTS idx_article_sdg       ON EduArticle(sdgGoal);
+CREATE INDEX IF NOT EXISTS idx_tip_user          ON EcoTip(userId);
+
+-- EcoLocation queries
+selectAllLocations:
+SELECT * FROM EcoLocation ORDER BY verifiedCount DESC;
+
+insertLocation:
+INSERT OR REPLACE INTO EcoLocation VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+incrementVerified:
+UPDATE EcoLocation SET verifiedCount = verifiedCount + 1 WHERE id = ?;
+
+-- CommunityEvent queries
+selectAllEvents:
+SELECT ce.*, el.latitude, el.longitude, el.title AS locationTitle
+FROM CommunityEvent ce
+JOIN EcoLocation el ON ce.locationId = el.id
+ORDER BY ce.eventDateIso ASC;
+
+insertEvent:
+INSERT OR REPLACE INTO CommunityEvent VALUES (?, ?, ?, ?, ?, ?, ?);
+
+-- EduArticle queries
+selectAllArticles:
+SELECT * FROM EduArticle ORDER BY publishedAtIso DESC;
+
+selectArticlesByGoal:
+SELECT * FROM EduArticle WHERE sdgGoal = ? ORDER BY rating DESC;
+
+insertArticle:
+INSERT OR REPLACE INTO EduArticle VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- GreenProduct queries
+selectAllProducts:
+SELECT * FROM GreenProduct ORDER BY ecoScore ASC, rating DESC;
+
+searchProducts:
+SELECT * FROM GreenProduct
+WHERE name LIKE '%' || ? || '%' OR brand LIKE '%' || ? || '%';
+
+insertProduct:
+INSERT OR REPLACE INTO GreenProduct VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- EcoTip queries
+selectTipsForUser:
+SELECT * FROM EcoTip
+WHERE userId = ?
+ORDER BY
+    CASE priority WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END,
+    estimatedCO2SaveKg DESC
+LIMIT 10;
+
+insertTip:
+INSERT OR REPLACE INTO EcoTip VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteTipsForUser:
+DELETE FROM EcoTip WHERE userId = ?;
