@@ -4,3 +4,8 @@
 /composeApp/build/
 /google-drive-api/build/
 /shared/build/
+/.kotlin/metadata/
+/.idea/.gitignore
+/.idea/AndroidProjectSystem.xml
+/.idea/
+/composeApp/release/composeApp-release.aab
