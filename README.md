@@ -28,15 +28,16 @@ shared/              ← KMP business logic (Android · iOS · Desktop · WASM)
 
 ## Free API Stack (zero ongoing cost)
 
-| Service | Use | Limit |
-|---|---|---|
-| CarbonInterface | CO₂ estimates | 200 req/month |
-| OpenWeatherMap | Weather context | 60 req/min |
-| Google Gemini | AI eco tips | 60 req/min |
-| OSM / MapLibre GL | Map tiles | Unlimited |
-| Nominatim | Geocoding | 1 req/s |
-| Overpass API | POI search | Fair use |
-| Firebase Spark | Auth + Firestore | Free tier |
+| Service           | Use                 | Limit |
+|-------------------|---------------------|---|
+| CarbonInterface   | CO₂ estimates       | 200 req/month |
+| OpenWeatherMap    | Weather context     | 60 req/min |
+| Google Gemini     | AI eco tips         | 60 req/min |
+| OSM / MapLibre GL | Map tiles           | Unlimited |
+| Nominatim         | Geocoding           | 1 req/s |
+| Overpass API      | POI search          | Fair use |
+| Firebase Spark    | Auth + Firestore    | Free tier |
+| Google Drive API  | Image/Video Storage | Free tier |
 
 ---
 
