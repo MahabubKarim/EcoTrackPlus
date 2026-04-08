@@ -69,3 +69,11 @@ val EcoScoreAPlus = EcoGreen500
 val EcoScoreA     = EcoGreen400
 val EcoScoreB     = EcoWarning
 val EcoScoreC     = EcoDanger
+
+/**
+ * Reusable color constants used throughout the UI.
+ */
+object EcoColors {
+    val GreenLight = EcoGreen500
+    val Amber      = EcoStreak
+}

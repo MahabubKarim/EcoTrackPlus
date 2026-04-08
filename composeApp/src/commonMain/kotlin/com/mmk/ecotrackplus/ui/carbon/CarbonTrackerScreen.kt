@@ -21,7 +21,6 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -52,6 +51,7 @@ import com.mmk.ecotrackplus.design.component.EcoTextField
 import com.mmk.ecotrackplus.design.component.ImpactDashboard
 import com.mmk.ecotrackplus.design.component.TrajectoryCard
 import com.mmk.ecotrackplus.design.component.WeeklyBarChart
+import com.mmk.ecotrackplus.design.theme.EcoTheme
 import com.mmk.ecotrackplus.design.theme.footprintColor
 import com.mmk.ecotrackplus.domain.carbon.ActivityType
 import com.mmk.ecotrackplus.domain.carbon.EmissionInput
@@ -62,16 +62,22 @@ import com.mmk.ecotrackplus.domain.carbon.GetCarbonEntriesUseCase
 import com.mmk.ecotrackplus.domain.carbon.GetWeeklyReportUseCase
 import com.mmk.ecotrackplus.domain.carbon.LogCarbonActivityUseCase
 import com.mmk.ecotrackplus.domain.carbon.DeleteCarbonEntryUseCase
+import com.mmk.ecotrackplus.domain.model.DailyTotal
 import com.mmk.ecotrackplus.domain.model.EmissionCategory
 import com.mmk.ecotrackplus.domain.model.EmissionEntry
+import com.mmk.ecotrackplus.domain.model.WeeklyReport
 import com.mmk.ecotrackplus.navigation.FabCallbackHolder
 import com.mmk.ecotrackplus.navigation.LocalUserId
 import com.mmk.ecotrackplus.presentation.CarbonIntent
 import com.mmk.ecotrackplus.presentation.CarbonState
 import com.mmk.ecotrackplus.presentation.CarbonTab
 import com.mmk.ecotrackplus.presentation.CarbonTrackerViewModel
+import kotlinx.datetime.LocalDate
+import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.koinInject
+import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.time.ExperimentalTime
 
 /**
  * Voyager [Screen] representing the Carbon Tracking dashboard.
@@ -189,7 +195,7 @@ private fun TodayContent(state: CarbonState, onIntent: (CarbonIntent) -> Unit) {
                     modifier = Modifier.align(Alignment.CenterHorizontally))
                 Spacer(Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    QuickStat("${state.treesNeeded.format(1)}", "Trees needed")
+                    QuickStat(state.treesNeeded.format(1), "Trees needed")
                     QuickStat("${state.percentOfDailyBudget.format(0)}%", "of budget")
                 }
             }
@@ -231,12 +237,14 @@ private fun WeeklyContent(state: CarbonState, onIntent: (CarbonIntent) -> Unit) 
             EcoCard(modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${state.weeklyTotalCO2.format(1)}", style = MaterialTheme.typography.headlineSmall,
+                        Text(
+                            state.weeklyTotalCO2.format(1), style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold, color = footprintColor(state.avgDailyCO2))
                         Text("kg total", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${state.avgDailyCO2.format(1)}", style = MaterialTheme.typography.headlineSmall,
+                        Text(
+                            state.avgDailyCO2.format(1), style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold, color = footprintColor(state.avgDailyCO2))
                         Text("kg/day avg", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -381,6 +389,53 @@ fun LogActivitySheet(
 }
 
 private fun Double.format(decimals: Int): String {
-    val factor = Math.pow(10.0, decimals.toDouble())
+    val factor = 10.0.pow(decimals.toDouble())
     return ((this * factor).roundToInt() / factor).toString()
+}
+
+@Preview
+@Composable
+fun CarbonTrackerContentPreview() {
+    val today = LocalDate(2025, 5, 20)
+    val sampleState = CarbonState(
+        entries = listOf(
+            EmissionEntry(
+                userId = "sample_user",
+                category = EmissionCategory.TRANSPORT,
+                subType = "car_petrol",
+                quantity = 15.0,
+                unit = "km",
+                co2Kg = 3.15,
+                date = today
+            ),
+            EmissionEntry(
+                userId = "sample_user",
+                category = EmissionCategory.DIET,
+                subType = "beef_meal",
+                quantity = 1.0,
+                unit = "meal",
+                co2Kg = 6.61,
+                date = today
+            )
+        ),
+        todayCO2Kg = 1.76,
+        weeklyReport = WeeklyReport(
+            userId = "sample_user",
+            dailyTotals = listOf(
+                DailyTotal(today, 1.76, 2)
+            )
+        ),
+        categoryBreakdown = mapOf(
+            EmissionCategory.TRANSPORT to 3.15,
+            EmissionCategory.DIET to 6.61
+        ),
+        activeTab = CarbonTab.TODAY
+    )
+
+    EcoTheme {
+        CarbonTrackerContent(
+            state = sampleState,
+            onIntent = {}
+        )
+    }
 }

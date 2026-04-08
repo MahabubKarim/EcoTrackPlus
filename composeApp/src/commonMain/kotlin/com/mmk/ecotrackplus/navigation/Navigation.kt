@@ -18,6 +18,9 @@ import com.mmk.ecotrackplus.config.BuildKonfig
 import com.mmk.ecotrackplus.core.settings.ThemeMode
 import com.mmk.ecotrackplus.core.settings.ThemePreferenceManager
 import com.mmk.ecotrackplus.ui.carbon.CarbonTrackerScreen
+import com.mmk.ecotrackplus.ui.habit.HabitScreen
+import com.mmk.ecotrackplus.ui.education.EducationScreen
+import com.mmk.ecotrackplus.ui.community.CommunityMapScreen
 import com.mmk.googledrive.core.DriveConnectionState
 import com.mmk.googledrive.core.GoogleDriveConnectionManager
 import com.mmk.googledrive.presentation.ui.GoogleDriveSettingsScreen
@@ -46,7 +49,7 @@ object HabitsTab : Tab {
         @Composable get() = TabOptions(index = 1u, title = "Habits", icon = null)
 
     @Composable
-    override fun Content() { PlaceholderScreen(emoji = "🌿", label = "Habits") }
+    override fun Content() { HabitScreen.Content() }
 }
 
 object MapTab : Tab {
@@ -54,7 +57,7 @@ object MapTab : Tab {
         @Composable get() = TabOptions(index = 2u, title = "Map", icon = null)
 
     @Composable
-    override fun Content() { PlaceholderScreen(emoji = "🗺️", label = "Community Map") }
+    override fun Content() { CommunityMapScreen.Content() }
 }
 
 object LearnTab : Tab {
@@ -62,7 +65,7 @@ object LearnTab : Tab {
         @Composable get() = TabOptions(index = 3u, title = "Learn", icon = null)
 
     @Composable
-    override fun Content() { PlaceholderScreen(emoji = "📚", label = "Education Hub") }
+    override fun Content() { EducationScreen.Content() }
 }
 
 object ProfileTab : Tab {

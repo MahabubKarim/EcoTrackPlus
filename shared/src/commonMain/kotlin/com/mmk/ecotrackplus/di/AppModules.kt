@@ -3,6 +3,9 @@ package com.mmk.ecotrackplus.di
 import com.mmk.ecotrackplus.data.carbon.CarbonRepositoryImpl
 import com.mmk.ecotrackplus.data.carbon.CarbonRemoteDataSource
 import com.mmk.ecotrackplus.data.carbon.CarbonRemoteDataSourceMock
+import com.mmk.ecotrackplus.data.habit.HabitRepositoryImpl
+import com.mmk.ecotrackplus.data.education.EducationRepositoryImpl
+import com.mmk.ecotrackplus.data.community.CommunityRepositoryImpl
 import com.mmk.ecotrackplus.data.local.createDatabase
 import com.mmk.ecotrackplus.data.network.service.*
 import com.mmk.ecotrackplus.domain.carbon.*
@@ -65,6 +68,7 @@ val databaseModule = module {
     // Provide access to specific SQL queries.
     single { get<com.mmk.ecotrackplus.data.local.db.EcoTrackDb>().carbonEntryQueries }
     single { get<com.mmk.ecotrackplus.data.local.db.EcoTrackDb>().habitChallengeQueries }
+    single { get<com.mmk.ecotrackplus.data.local.db.EcoTrackDb>().communityQueries }
 }
 
 /**
@@ -76,6 +80,21 @@ val repositoryModule = module {
     single<CarbonRemoteDataSource> { CarbonRemoteDataSourceMock() }
     single<CarbonRepository> {
         CarbonRepositoryImpl(db = get(), remoteSource = get(), networkMonitor = get())
+    }
+    
+    // Habit Repository - Phase 3
+    single<HabitRepository> {
+        HabitRepositoryImpl(queries = get(), json = get())
+    }
+    
+    // Education Repository - Phase 3
+    single<EducationRepository> {
+        EducationRepositoryImpl(queries = get())
+    }
+    
+    // Community Repository - Phase 3
+    single<CommunityRepository> {
+        CommunityRepositoryImpl(queries = get())
     }
 }
 

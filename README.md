@@ -1,3 +1,75 @@
+# 🌱 EcoTrack+ · Kotlin Multiplatform Sustainability App
+
+A comprehensive sustainability tracking application built with Kotlin Multiplatform (KMP), Compose Multiplatform, and Clean Architecture.
+
+## 📱 Platforms Supported
+
+- **Android** (API 24+)
+- **iOS** (iOS 15+)
+- **Desktop** (JVM - Windows, macOS, Linux)
+- **Web** (WasmJS - experimental)
+
+## 🏗️ Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Compose Multiplatform UI                  │
+│    (CarbonTrackerScreen, HabitScreen, EducationScreen,      │
+│     CommunityMapScreen, ProfileScreen)                       │
+├─────────────────────────────────────────────────────────────┤
+│                    Presentation Layer                        │
+│    (ViewModels: MVI Pattern with State + Intent)            │
+├─────────────────────────────────────────────────────────────┤
+│                      Domain Layer                            │
+│    (Use Cases, Repository Interfaces, Models)               │
+├─────────────────────────────────────────────────────────────┤
+│                       Data Layer                             │
+│    (Repository Implementations, SQLDelight, Ktor)           │
+├─────────────────────────────────────────────────────────────┤
+│                    Platform Layer                            │
+│    (expect/actual: DriverFactory, NetworkMonitor)           │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## 🚀 Features by Phase
+
+### Phase 1: Foundation ✅
+- KMP project structure with Gradle version catalog
+- Koin 4.0 Dependency Injection
+- SQLDelight 2.0.2 local database
+- Ktor HTTP client with JSON serialization
+- Design System: EcoColors, EcoTypography, EcoCard, EcoButton
+- Theme support (Light/Dark/System)
+
+### Phase 2: Carbon Tracker ✅
+- IPCC-aligned emission calculator
+- Activity logging (Transport, Energy, Diet, Shopping, Waste)
+- Weekly reports with charts
+- Offline-first with sync support
+- Category breakdown visualization
+
+### Phase 3: Habits, Education & Community ✅
+- **Habit Builder**: 13 eco-challenges, streak tracking, badges
+- **Education Hub**: 12 articles across 4 SDGs, interactive quizzes
+- **Community Map**: 10 eco-locations, 5 community events
+
+## 🏃 Running the App
+
+### Android
+```bash
+./gradlew :composeApp:installDebug
+```
+
+### Desktop
+```bash
+./gradlew :composeApp:run
+```
+
+### iOS (macOS only)
+Open `iosApp/iosApp.xcodeproj` in Xcode and run.
+
+---
+
 # EcoTrack+ 🌍
 
 A **Kotlin Multiplatform** sustainability app targeting **Android, iOS, Desktop (JVM)**, and **Web (WASM)** — built on Clean Architecture, MVI pattern, and a 100% free API stack.

@@ -42,6 +42,7 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
             implementation(libs.koin.android)
+            implementation(libs.osmdroid)
 
             // Firebase (Android only - BOM managed)
             implementation(project.dependencies.platform(libs.firebase.bom))

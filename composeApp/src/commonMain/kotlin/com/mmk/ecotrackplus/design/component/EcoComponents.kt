@@ -22,6 +22,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,6 +30,7 @@ import com.mmk.ecotrackplus.design.theme.*
 import com.mmk.ecotrackplus.domain.model.DailyTotal
 import com.mmk.ecotrackplus.domain.model.EmissionCategory
 import kotlinx.datetime.DayOfWeek
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -57,7 +59,7 @@ fun EcoCard(
 @Composable
 fun EcoGradientCard(
     modifier: Modifier = Modifier,
-    gradientColors: List<Color> = listOf(EcoGreen500, EcoTeal500),
+    gradientColors: List<Color> = listOf(EcoGreen600, EcoGreen900),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
@@ -219,7 +221,7 @@ fun CO2DonutChart(
                 color = color, fontWeight = FontWeight.Bold,
             )
             Text("kg CO₂", style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f))
         }
     }
 }
@@ -741,7 +743,26 @@ fun EcoEmptyState(
 /**
  * Extension function to format doubles with specified decimal places.
  */
-private fun Double.format(decimals: Int): String {
+/*private fun Double.format(decimals: Int): String {
     val factor = Math.pow(10.0, decimals.toDouble())
     return ((this * factor).roundToInt() / factor).toString()
+}*/
+
+private fun Double.format(decimals: Int): String {
+    val factor = 10.0.pow(decimals.toDouble())
+    return ((this * factor).roundToInt() / factor).toString()
+}
+
+@Preview
+@Composable
+fun CO2DonutChartPreview() {
+    EcoTheme {
+        Surface {
+            CO2DonutChart(
+                co2Kg = 12.5,
+                maxKg = 20.0,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+    }
 }
