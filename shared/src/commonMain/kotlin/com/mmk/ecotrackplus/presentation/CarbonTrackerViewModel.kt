@@ -230,7 +230,7 @@ class CarbonTrackerViewModel(
             try {
                 // Collect reactive updates from the domain layer.
                 getEntries(userId).collect { list ->
-                    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+                    val today = kotlin.time.Clock.System.todayIn(TimeZone.currentSystemDefault())
                     val daily = getDailyTotal(userId, today)
                     val weekly = getWeekly(userId)
                     val breakdown = getCategoryBreakdown?.invoke(userId) ?: emptyMap()

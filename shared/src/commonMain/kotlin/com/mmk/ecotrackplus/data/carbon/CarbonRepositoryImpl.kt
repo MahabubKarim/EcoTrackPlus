@@ -74,7 +74,7 @@ class CarbonRepositoryImpl(
             dateIso = entry.date.toString(),
             note = entry.note,
             isSynced = 0L,
-            createdAt = Clock.System.now().toString(),
+            createdAt = kotlin.time.Clock.System.now().toString(),
         )
         if (networkMonitor.isOnline()) {
             scope.launch {

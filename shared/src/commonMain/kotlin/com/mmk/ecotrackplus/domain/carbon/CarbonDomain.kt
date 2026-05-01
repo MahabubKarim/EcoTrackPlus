@@ -4,6 +4,7 @@ import com.mmk.ecotrackplus.domain.model.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
@@ -351,7 +352,7 @@ class LogCarbonActivityUseCase(
             userId   = input.userId, category = input.category,
             subType  = input.subType, quantity = input.quantity,
             unit     = input.unit,  co2Kg    = result.co2Kg,
-            date     = kotlinx.datetime.Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()),
+            date     = Clock.System.todayIn(kotlinx.datetime.TimeZone.currentSystemDefault()),
         )
         repository.addEntry(entry).getOrThrow()
         entry
