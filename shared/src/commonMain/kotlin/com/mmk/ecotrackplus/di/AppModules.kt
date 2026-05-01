@@ -1,5 +1,6 @@
 package com.mmk.ecotrackplus.di
 
+import com.mmk.ecotrackplus.data.ai.AiTipsRepositoryImpl
 import com.mmk.ecotrackplus.data.carbon.CarbonRepositoryImpl
 import com.mmk.ecotrackplus.data.carbon.CarbonRemoteDataSource
 import com.mmk.ecotrackplus.data.carbon.CarbonRemoteDataSourceMock
@@ -7,6 +8,7 @@ import com.mmk.ecotrackplus.data.habit.HabitRepositoryImpl
 import com.mmk.ecotrackplus.data.education.EducationRepositoryImpl
 import com.mmk.ecotrackplus.data.community.CommunityRepositoryImpl
 import com.mmk.ecotrackplus.data.local.createDatabase
+import com.mmk.ecotrackplus.data.local.db.EcoTrackDb
 import com.mmk.ecotrackplus.data.network.service.*
 import com.mmk.ecotrackplus.domain.carbon.*
 import com.mmk.ecotrackplus.domain.habit.*
@@ -59,6 +61,13 @@ val networkModule = module {
 }
 
 /**
+ * Koin module for the SDG API service.
+ */
+val sdgApiServiceModule = module {
+    single { SdgApiService(get()) }
+}
+
+/**
  * Koin module for local database dependencies.
  * Provides the SQLDelight [EcoTrackDb] and specific query interfaces.
  */
@@ -66,9 +75,9 @@ val databaseModule = module {
     // DriverFactory is provided by the platform-specific module (Android/iOS).
     single { createDatabase(get()) }   
     // Provide access to specific SQL queries.
-    single { get<com.mmk.ecotrackplus.data.local.db.EcoTrackDb>().carbonEntryQueries }
-    single { get<com.mmk.ecotrackplus.data.local.db.EcoTrackDb>().habitChallengeQueries }
-    single { get<com.mmk.ecotrackplus.data.local.db.EcoTrackDb>().communityQueries }
+    single { get<EcoTrackDb>().carbonEntryQueries }
+    single { get<EcoTrackDb>().habitChallengeQueries }
+    single { get<EcoTrackDb>().communityQueries }
 }
 
 /**
@@ -89,12 +98,23 @@ val repositoryModule = module {
     
     // Education Repository - Phase 3
     single<EducationRepository> {
-        EducationRepositoryImpl(queries = get())
+        EducationRepositoryImpl(
+            queries = get(),
+            sdgApiService = get()
+        )
     }
     
     // Community Repository - Phase 3
     single<CommunityRepository> {
-        CommunityRepositoryImpl(queries = get())
+        CommunityRepositoryImpl(
+            queries = get(),
+            overpassService = get()
+        )
+    }
+
+    // AI Tips Repository
+    single<AiTipsRepository> {
+        AiTipsRepositoryImpl(geminiService = get())
     }
 }
 
@@ -103,8 +123,10 @@ val repositoryModule = module {
  * Use Cases are registered as [factory] to provide a new instance per consumer.
  */
 val domainModule = module {
-    // Carbon Calculator (singleton since it's stateless)
-    single<CarbonCalculator> { CarbonCalculatorImpl() }
+    // Carbon Calculator (Real-time precision with API)
+    single<CarbonCalculator> { 
+        com.mmk.ecotrackplus.data.carbon.AdvancedCarbonCalculator(apiService = get()) 
+    }
 
     // Carbon Use Cases
     factory { LogCarbonActivityUseCase(get(), get()) }
@@ -138,6 +160,7 @@ val domainModule = module {
     factory { GetArticlesUseCase(get()) }
     factory { GetArticlesByGoalUseCase(get()) }
     factory { GetQuizUseCase(get()) }
+    factory { GetQuizzesUseCase(get()) }
 
     // Marketplace Use Cases
     factory { GetProductsUseCase(get()) }
@@ -153,9 +176,9 @@ val domainModule = module {
  * Provides [ScreenModel]s for Voyager screens.
  */
 val viewModelModule = module {
-    factory { 
+    factory { (userId: String) ->
         CarbonTrackerViewModel(
-            userId = "current_user_id",  // TODO: Replace with actual user ID from Auth
+            userId = userId,
             getEntries = get(),
             logActivity = get(),
             deleteEntry = get(),
@@ -163,6 +186,20 @@ val viewModelModule = module {
             getWeekly = get(),
             getCategoryBreakdown = get(),
             getActivityTypes = get(),
+            getEcoTips = get(),
+            refreshAiTips = get(),
+            weatherService = get(),
+            nominatimService = get(),
+        )
+    }
+    factory { (userId: String) ->
+        CommunityViewModel(
+            userId = userId,
+            getEcoLocations = get(),
+            getCommunityEvents = get(),
+            submitEcoLocation = get(),
+            searchNearby = get(),
+            nominatimService = get(),
         )
     }
 }
@@ -171,4 +208,11 @@ val viewModelModule = module {
  * Consolidated list of all modules used in the shared KMP module.
  * Platforms (Android/iOS) add their own specific modules (like DriverFactory) to this list.
  */
-val sharedModules = listOf(networkModule, databaseModule, repositoryModule, domainModule, viewModelModule)
+val sharedModules = listOf(
+    networkModule,
+    databaseModule,
+    repositoryModule,
+    domainModule,
+    viewModelModule,
+    sdgApiServiceModule
+)

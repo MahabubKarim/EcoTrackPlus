@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,7 +94,6 @@ object CarbonTrackerScreen : Screen {
     override fun Content() {
         val userId = LocalUserId.current
 
-        // Call koinInject at composable level
         val getEntries = koinInject<GetCarbonEntriesUseCase>()
         val logActivity = koinInject<LogCarbonActivityUseCase>()
         val deleteEntry = koinInject<DeleteCarbonEntryUseCase>()
@@ -100,6 +101,10 @@ object CarbonTrackerScreen : Screen {
         val getWeekly = koinInject<GetWeeklyReportUseCase>()
         val getCategoryBreakdown = koinInject<GetCategoryBreakdownUseCase>()
         val getActivityTypes = koinInject<GetActivityTypesUseCase>()
+        val getEcoTips = koinInject<com.mmk.ecotrackplus.domain.ai.GetEcoTipsUseCase>()
+        val refreshAiTips = koinInject<com.mmk.ecotrackplus.domain.ai.RefreshAiTipsUseCase>()
+        val weatherService = koinInject<com.mmk.ecotrackplus.data.network.service.WeatherApiService>()
+        val nominatimService = koinInject<com.mmk.ecotrackplus.data.network.service.NominatimService>()
 
         // Now use these values in rememberScreenModel
         val vm = rememberScreenModel(tag = userId) {
@@ -112,6 +117,10 @@ object CarbonTrackerScreen : Screen {
                 getWeekly         = getWeekly,
                 getCategoryBreakdown = getCategoryBreakdown,
                 getActivityTypes  = getActivityTypes,
+                getEcoTips        = getEcoTips,
+                refreshAiTips     = refreshAiTips,
+                weatherService    = weatherService,
+                nominatimService  = nominatimService,
             )
         }
 
@@ -135,12 +144,43 @@ fun CarbonTrackerContent(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "EcoTrack+ 🌍",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "EcoTrack+ 🌍",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                state.currentAddress?.let {
+                    Text(
+                        text = "📍 " + it.split(",").firstOrNull().orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
+                }
+            }
+            
+            state.weatherTemp?.let { temp ->
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("🌡️", fontSize = 16.sp)
+                        Spacer(Modifier.width(4.dp))
+                        Text("${temp.roundToInt()}°C", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
 
         when {
             state.isLoading && state.entries.isEmpty() -> EcoLoadingSpinner()
@@ -149,6 +189,8 @@ fun CarbonTrackerContent(
                 when (state.activeTab) {
                     CarbonTab.TODAY  -> TodayContent(state, onIntent)
                     CarbonTab.WEEKLY -> WeeklyContent(state, onIntent)
+                    CarbonTab.MONTHLY -> MonthlyContent(state, onIntent)
+                    CarbonTab.YEARLY -> YearlyContent(state, onIntent)
                     CarbonTab.IMPACT -> ImpactContent(state, onIntent)
                 }
             }
@@ -171,7 +213,13 @@ fun CarbonTrackerContent(
 
 @Composable
 private fun TabRow(activeTab: CarbonTab, onTabChange: (CarbonTab) -> Unit) {
-    val tabs = listOf(CarbonTab.TODAY to "Today", CarbonTab.WEEKLY to "Weekly", CarbonTab.IMPACT to "Impact")
+    val tabs = listOf(
+        CarbonTab.TODAY to "Today",
+        CarbonTab.WEEKLY to "Weekly",
+        CarbonTab.MONTHLY to "Monthly",
+        CarbonTab.YEARLY to "Yearly",
+        CarbonTab.IMPACT to "Impact"
+    )
     ScrollableTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == activeTab }.coerceAtLeast(0), edgePadding = 16.dp) {
         tabs.forEach { (tab, title) ->
             Tab(selected = activeTab == tab, onClick = { onTabChange(tab) }, text = { Text(title) })
@@ -259,6 +307,62 @@ private fun WeeklyContent(state: CarbonState, onIntent: (CarbonIntent) -> Unit) 
     }
 }
 
+
+@Composable
+private fun MonthlyContent(state: CarbonState, onIntent: (CarbonIntent) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            EcoCard(modifier = Modifier.fillMaxWidth()) {
+                Text("Actual Monthly Data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                if (state.currentMonthDailyTotals.isNotEmpty()) {
+                    WeeklyBarChart(dailyTotals = state.currentMonthDailyTotals, modifier = Modifier.fillMaxWidth())
+                } else {
+                    EcoEmptyState(emoji = "📅", title = "No monthly data", subtitle = "Log activities to build your monthly chart")
+                }
+            }
+        }
+        item {
+            EcoCard(modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    QuickStat("${state.actualMonthlyKg.format(1)} kg", "actual month")
+                    QuickStat("${state.projectedMonthlyKg.format(1)} kg", "projected month")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YearlyContent(state: CarbonState, onIntent: (CarbonIntent) -> Unit) {
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            EcoCard(modifier = Modifier.fillMaxWidth()) {
+                Text("Actual Yearly Data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                if (state.yearlyMonthlyTotals.isEmpty()) {
+                    EcoEmptyState(emoji = "📈", title = "No yearly data", subtitle = "Monthly totals will appear after you log activities")
+                } else {
+                    state.yearlyMonthlyTotals.forEach { (month, total) ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Month $month", style = MaterialTheme.typography.bodyMedium)
+                            Text("${total.format(1)} kg CO₂", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            EcoCard(modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    QuickStat("${state.actualYearlyKg.format(1)} kg", "actual year")
+                    QuickStat("${state.projectedYearlyKg.format(1)} kg", "projected year")
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ImpactContent(state: CarbonState, onIntent: (CarbonIntent) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -271,13 +375,39 @@ private fun ImpactContent(state: CarbonState, onIntent: (CarbonIntent) -> Unit) 
         }
         item {
             EcoCard(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("💡", fontSize = 32.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Reduce Your Impact", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("AI-powered tips coming soon", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("💡", fontSize = 32.sp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Reduce Your Impact", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("AI-powered personalized recommendations", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = { onIntent(CarbonIntent.RefreshImpact) }) {
+                            Text("Refresh")
+                        }
+                    }
+                    
+                    if (state.ecoTips.isNotEmpty()) {
+                        Spacer(Modifier.height(16.dp))
+                        state.ecoTips.forEach { tip ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                            ) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(tip.category.emoji, fontSize = 16.sp)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(tip.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(tip.body, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
                     }
                 }
             }

@@ -4,7 +4,6 @@ import com.mmk.ecotrackplus.domain.model.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.todayIn
-import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
 /**
@@ -341,7 +340,13 @@ class LogCarbonActivityUseCase(
     @OptIn(ExperimentalTime::class)
     suspend operator fun invoke(input: EmissionInput): Result<EmissionEntry> = runCatching {
         require(input.quantity > 0) { "Quantity must be positive" }
-        val result = calculator.calculate(input)
+        
+        val result = if (calculator is com.mmk.ecotrackplus.data.carbon.AdvancedCarbonCalculator) {
+            calculator.calculatePrecise(input)
+        } else {
+            calculator.calculate(input)
+        }
+
         val entry  = EmissionEntry(
             userId   = input.userId, category = input.category,
             subType  = input.subType, quantity = input.quantity,

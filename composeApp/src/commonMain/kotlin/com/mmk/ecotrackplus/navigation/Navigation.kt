@@ -86,24 +86,27 @@ fun EcoTrackApp(userId: String) {
             val tabNavigator = LocalTabNavigator.current
             val showFab = tabNavigator.current == CarbonTab
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                Scaffold(bottomBar = { EcoBottomNavigation() }) { innerPadding ->
-                    Box(modifier = Modifier.padding(innerPadding)) {
-                        CurrentTab()
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                bottomBar = { EcoBottomNavigation() },
+                floatingActionButton = {
+                    if (showFab) {
+                        FloatingActionButton(
+                            onClick        = { FabCallbackHolder.onFabClick?.invoke() },
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            shape          = CircleShape,
+                        ) {
+                            Text("+", fontSize = 28.sp, color = MaterialTheme.colorScheme.onPrimary)
+                        }
                     }
                 }
-
-                if (showFab) {
-                    FloatingActionButton(
-                        onClick        = { FabCallbackHolder.onFabClick?.invoke() },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        shape          = CircleShape,
-                        modifier       = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 16.dp, bottom = 96.dp),
-                    ) {
-                        Text("+", fontSize = 28.sp, color = MaterialTheme.colorScheme.onPrimary)
-                    }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    CurrentTab()
                 }
             }
         }

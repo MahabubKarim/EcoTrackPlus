@@ -4,6 +4,8 @@ import cafe.adriel.voyager.core.model.ScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import com.mmk.ecotrackplus.domain.carbon.*
 import com.mmk.ecotrackplus.domain.model.*
+import com.mmk.ecotrackplus.data.network.service.WeatherApiService
+import com.mmk.ecotrackplus.data.network.service.NominatimService
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
@@ -22,6 +24,10 @@ data class CarbonState(
     val weeklyReport: WeeklyReport? = null,
     val categoryBreakdown: Map<EmissionCategory, Double> = emptyMap(),
     val impactSummary: ImpactSummary? = null,
+    val ecoTips: List<EcoTip> = emptyList(),
+    val currentAddress: String? = null,
+    val weatherTemp: Double? = null,
+    val weatherCondition: String? = null,
     val error: String? = null,
 
     // UI state
@@ -43,6 +49,30 @@ data class CarbonState(
     val weeklyTotalCO2: Double get() = weeklyReport?.totalCO2Kg ?: 0.0
     val avgDailyCO2: Double get() = weeklyReport?.avgDailyCO2Kg ?: 0.0
 
+    /** Actual trends from saved entries */
+    val currentMonthDailyTotals: List<DailyTotal> get() {
+        if (entries.isEmpty()) return emptyList()
+        val latest = entries.maxBy { it.date }.date
+        return entries
+            .filter { it.date.year == latest.year && it.date.monthNumber == latest.monthNumber }
+            .groupBy { it.date }
+            .map { (date, rows) -> DailyTotal(date, rows.sumOf { it.co2Kg }, rows.size) }
+            .sortedBy { it.date }
+    }
+
+    val yearlyMonthlyTotals: List<Pair<String, Double>> get() {
+        if (entries.isEmpty()) return emptyList()
+        val latestYear = entries.maxBy { it.date }.date.year
+        return entries
+            .filter { it.date.year == latestYear }
+            .groupBy { it.date.monthNumber }
+            .map { (month, rows) -> month.toString().padStart(2, '0') to rows.sumOf { it.co2Kg } }
+            .sortedBy { it.first }
+    }
+
+    val actualMonthlyKg: Double get() = currentMonthDailyTotals.sumOf { it.co2Kg }
+    val actualYearlyKg: Double get() = yearlyMonthlyTotals.sumOf { it.second }
+
     /** Projected emissions */
     val projectedMonthlyKg: Double get() = avgDailyCO2 * 30
     val projectedYearlyKg: Double get() = projectedMonthlyKg * 12
@@ -54,6 +84,8 @@ data class CarbonState(
 enum class CarbonTab {
     TODAY,
     WEEKLY,
+    MONTHLY,
+    YEARLY,
     IMPACT,
 }
 
@@ -105,6 +137,10 @@ class CarbonTrackerViewModel(
     private val getWeekly: GetWeeklyReportUseCase,
     private val getCategoryBreakdown: GetCategoryBreakdownUseCase? = null,
     private val getActivityTypes: GetActivityTypesUseCase? = null,
+    private val getEcoTips: com.mmk.ecotrackplus.domain.ai.GetEcoTipsUseCase? = null,
+    private val refreshAiTips: com.mmk.ecotrackplus.domain.ai.RefreshAiTipsUseCase? = null,
+    private val weatherService: WeatherApiService? = null,
+    private val nominatimService: NominatimService? = null,
 ) : ScreenModel {
 
     /** Internal mutable state stream using [MutableStateFlow]. */
@@ -115,6 +151,30 @@ class CarbonTrackerViewModel(
     init {
         // Automatically start loading entries when the ViewModel is initialized.
         handleIntent(CarbonIntent.LoadEntries)
+        loadEnvironmentContext()
+    }
+
+    private fun loadEnvironmentContext() {
+        screenModelScope.launch {
+            try {
+                // Use a default location for demo (e.g., Dhaka as in CommunityMap)
+                val lat = 23.8103
+                val lon = 90.4125
+                
+                val weather = weatherService?.getCurrentWeather(lat, lon)
+                val address = nominatimService?.reverseGeocode(lat, lon)
+                
+                _state.update { 
+                    it.copy(
+                        weatherTemp = weather?.main?.temp,
+                        weatherCondition = weather?.weather?.firstOrNull()?.description,
+                        currentAddress = address?.displayName
+                    ) 
+                }
+            } catch (e: Exception) {
+                // Silent fail for context data
+            }
+        }
     }
 
     /**
@@ -174,6 +234,17 @@ class CarbonTrackerViewModel(
                     val daily = getDailyTotal(userId, today)
                     val weekly = getWeekly(userId)
                     val breakdown = getCategoryBreakdown?.invoke(userId) ?: emptyMap()
+                    
+                    // Fetch AI tips based on current context
+                    val topCategory = breakdown.maxByOrNull { it.value }?.key
+                    val tips = getEcoTips?.invoke(
+                        userId, 
+                        com.mmk.ecotrackplus.domain.ai.TipContext(
+                            recentCategories = list.take(5).map { it.category },
+                            todayCO2Kg = daily,
+                            topCategory = topCategory
+                        )
+                    ) ?: emptyList()
 
                     _state.update {
                         it.copy(
@@ -182,6 +253,7 @@ class CarbonTrackerViewModel(
                             todayCO2Kg = daily,
                             weeklyReport = weekly,
                             categoryBreakdown = breakdown,
+                            ecoTips = tips,
                             error = null,
                         )
                     }
@@ -199,10 +271,21 @@ class CarbonTrackerViewModel(
     private fun refreshImpact() {
         screenModelScope.launch {
             try {
+                _state.update { it.copy(isLoading = true) }
                 val breakdown = getCategoryBreakdown?.invoke(userId) ?: emptyMap()
-                _state.update { it.copy(categoryBreakdown = breakdown) }
+                
+                // Also trigger an AI tip refresh from Gemini
+                val refreshedTips = refreshAiTips?.invoke(userId)?.getOrNull()
+                
+                _state.update { 
+                    it.copy(
+                        isLoading = false,
+                        categoryBreakdown = breakdown,
+                        ecoTips = refreshedTips ?: it.ecoTips
+                    ) 
+                }
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.message) }
+                _state.update { it.copy(isLoading = false, error = e.message) }
             }
         }
     }

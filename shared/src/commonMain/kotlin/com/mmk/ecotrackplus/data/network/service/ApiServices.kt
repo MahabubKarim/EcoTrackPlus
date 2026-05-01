@@ -1,7 +1,7 @@
 package com.mmk.ecotrackplus.data.network.service
 
-import com.mmk.ecotrackplus.config.BuildKonfig
 import com.mmk.ecotrackplus.data.network.dto.*
+import com.mmk.ecotrackplus.shared.config.BuildKonfig
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -104,22 +104,43 @@ class NominatimService(private val client: HttpClient) {
 class OverpassService(private val client: HttpClient) {
     private val base = BuildKonfig.OVERPASS_BASE_URL
 
-    /**
-     * Queries the Overpass API for ecological POIs within a certain radius.
-     * Uses the Overpass QL (Query Language) to filter for recycling, parks, and charging stations.
-     */
     suspend fun queryEcoPOIs(lat: Double, lon: Double, radiusM: Int = 5_000): OverpassResponseDto {
         val query = """
             [out:json][timeout:25];
             (
               node["amenity"="recycling"](around:$radiusM,$lat,$lon);
-              node["leisure"="park"](around:$radiusM,$lat,$lon);
+              way["amenity"="recycling"](around:$radiusM,$lat,$lon);
+              relation["amenity"="recycling"](around:$radiusM,$lat,$lon);
               node["amenity"="charging_station"](around:$radiusM,$lat,$lon);
+              way["amenity"="charging_station"](around:$radiusM,$lat,$lon);
+              node["leisure"="park"](around:$radiusM,$lat,$lon);
+              way["leisure"="park"](around:$radiusM,$lat,$lon);
+              node["leisure"="garden"](around:$radiusM,$lat,$lon);
+              way["leisure"="garden"](around:$radiusM,$lat,$lon);
+              node["shop"="greengrocer"](around:$radiusM,$lat,$lon);
+              node["shop"="farm"](around:$radiusM,$lat,$lon);
             );
-            out body;
+            out center tags;
         """.trimIndent()
-        return client.get(base) { parameter("data", query) }.body()
+        return client.post(base) {
+            contentType(ContentType.Application.FormUrlEncoded)
+            setBody("data=$query")
+            header("User-Agent", "EcoTrackPlus/1.0")
+        }.body()
     }
+}
+
+class SdgApiService(private val client: HttpClient) {
+    private val base = "https://unstats.un.org/SDGAPI/v1/sdg"
+
+    suspend fun getGoals(): List<SdgGoalDto> =
+        client.get("$base/Goal/List").body()
+
+    suspend fun getTargets(goalCode: String): List<SdgTargetDto> =
+        client.get("$base/Goal/$goalCode/Target/List").body()
+
+    suspend fun getIndicators(targetCode: String): List<SdgIndicatorDto> =
+        client.get("$base/Target/$targetCode/Indicator/List").body()
 }
 
 /**
@@ -140,4 +161,8 @@ class GeminiService(private val client: HttpClient) {
             contentType(ContentType.Application.Json)
             setBody(GeminiRequestDto(listOf(GeminiContent(listOf(GeminiPart(prompt))))))
         }.body()
+
+    suspend fun generatePlainText(prompt: String): String =
+        generateEcoTips(prompt).candidates.firstOrNull()
+            ?.content?.parts?.firstOrNull()?.text.orEmpty()
 }

@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
@@ -74,7 +74,7 @@ class CarbonRepositoryImpl(
             dateIso = entry.date.toString(),
             note = entry.note,
             isSynced = 0L,
-            createdAt = kotlin.time.Clock.System.now().toString(),
+            createdAt = Clock.System.now().toString(),
         )
         if (networkMonitor.isOnline()) {
             scope.launch {
@@ -108,7 +108,7 @@ class CarbonRepositoryImpl(
      */
     @ExperimentalTime
     override suspend fun getWeeklyReport(userId: String): WeeklyReport {
-        val today = kotlinx.datetime.Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         val sevenAgo = today.minus(6, DateTimeUnit.DAY)
         val rows = queries.weeklyTotals(userId, sevenAgo.toString()).executeAsList()
         val dailies = rows.map {
@@ -140,7 +140,8 @@ class CarbonRepositoryImpl(
         } else {
             LocalDate(year, month + 1, 1)
         }
-        return queries.monthlyTotal(userId, startDate.toString(), endDate.toString()).executeAsOne() ?: 0.0
+        return queries.monthlyTotal(userId, startDate.toString(), endDate.toString()).executeAsOne()
+            ?: 0.0
     }
 
     /**
@@ -175,7 +176,7 @@ class CarbonRepositoryImpl(
                         dateIso = entry.date.toString(),
                         note = entry.note,
                         isSynced = 1L,
-                        createdAt = kotlin.time.Clock.System.now().toString(),
+                        createdAt = Clock.System.now().toString(),
                     )
                 }
             }
@@ -216,7 +217,8 @@ class CarbonRemoteDataSourceMock : CarbonRemoteDataSource {
     override suspend fun fetchAll(userId: String): List<EmissionEntry> = emptyList()
     override suspend fun pushEntry(entry: EmissionEntry): Result<Unit> = Result.success(Unit)
     override suspend fun deleteEntry(id: String): Result<Unit> = Result.success(Unit)
-    override suspend fun pushBatch(entries: List<EmissionEntry>): Result<Unit> = Result.success(Unit)
+    override suspend fun pushBatch(entries: List<EmissionEntry>): Result<Unit> =
+        Result.success(Unit)
 }
 
 /**

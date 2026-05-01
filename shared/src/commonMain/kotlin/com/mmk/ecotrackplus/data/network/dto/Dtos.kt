@@ -65,18 +65,45 @@ data class NominatimAddressDto(
 
 // ─── Overpass ─────────────────────────────────────────────────────────────────
 @Serializable
-data class OverpassResponseDto(val elements: List<OverpassElementDto>)
+data class OverpassResponseDto(val elements: List<OverpassElementDto> = emptyList())
 
 @Serializable
 data class OverpassElementDto(
-    val id: Long, val type: String,
-    val lat: Double = 0.0, val lon: Double = 0.0,
+    val id: Long,
+    val type: String,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val center: OverpassCenterDto? = null,
     val tags: Map<String, String> = emptyMap(),
 )
+
+@Serializable
+data class OverpassCenterDto(val lat: Double, val lon: Double)
 
 // ─── Gemini ───────────────────────────────────────────────────────────────────
 @Serializable data class GeminiRequestDto(val contents: List<GeminiContent>)
 @Serializable data class GeminiContent(val parts: List<GeminiPart>)
 @Serializable data class GeminiPart(val text: String)
-@Serializable data class GeminiResponseDto(val candidates: List<GeminiCandidate>)
+@Serializable data class GeminiResponseDto(val candidates: List<GeminiCandidate> = emptyList())
 @Serializable data class GeminiCandidate(val content: GeminiContent)
+
+// ─── UN SDG API ────────────────────────────────────────────────────────────────
+@Serializable
+data class SdgGoalDto(
+    val code: String = "",
+    val title: String = "",
+    val description: String = "",
+)
+
+@Serializable
+data class SdgTargetDto(
+    val code: String = "",
+    val title: String = "",
+    val description: String = "",
+)
+
+@Serializable
+data class SdgIndicatorDto(
+    val code: String = "",
+    val description: String = "",
+)

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mmk.ecotrackplus.domain.model.EcoLocation
-import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
@@ -20,15 +20,17 @@ actual fun OsmMapView(
     AndroidView(
         modifier = modifier,
         factory = { context ->
-            // OSMDroid requires User-Agent configuration
-            Configuration.getInstance().userAgentValue = "com.mmk.ecotrackplus"
             MapView(context).apply {
+                setTileSource(TileSourceFactory.MAPNIK)
                 setMultiTouchControls(true)
                 controller.setZoom(13.0)
                 controller.setCenter(GeoPoint(centerLat, centerLng))
             }
         },
         update = { mapView ->
+            // Update zoom and center if they change
+            mapView.controller.animateTo(GeoPoint(centerLat, centerLng))
+
             mapView.overlays.clear()
             locations.forEach { location ->
                 val marker = Marker(mapView)

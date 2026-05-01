@@ -10,6 +10,5 @@ expect class DriverFactory {
 
 fun createDatabase(driverFactory: DriverFactory): EcoTrackDb {
     val driver = driverFactory.createDriver()
-    EcoTrackDb.Schema.create(driver)
     return EcoTrackDb(driver)
 }

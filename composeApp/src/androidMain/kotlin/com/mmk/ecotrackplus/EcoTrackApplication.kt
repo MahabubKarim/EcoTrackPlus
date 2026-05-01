@@ -2,6 +2,7 @@ package com.mmk.ecotrackplus
 
 import android.app.Application
 import android.content.Context
+import android.preference.PreferenceManager
 import com.mmk.ecotrackplus.core.NetworkMonitor
 import com.mmk.ecotrackplus.core.settings.ThemePreferenceManager
 import com.mmk.ecotrackplus.core.settings.settingsDataStore
@@ -16,11 +17,16 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
+import org.osmdroid.config.Configuration
 
 class EcoTrackApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // OSMDroid configuration
+        Configuration.getInstance().load(this, PreferenceManager.getDefaultSharedPreferences(this))
+        Configuration.getInstance().userAgentValue = "com.mmk.ecotrackplus"
 
         startKoin {
             androidContext(this@EcoTrackApplication)

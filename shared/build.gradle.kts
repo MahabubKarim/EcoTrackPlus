@@ -107,7 +107,7 @@ val localProps = Properties().apply {
 }
 
 buildkonfig {
-    packageName = "com.mmk.ecotrackplus.config"
+    packageName = "com.mmk.ecotrackplus.shared.config"
     defaultConfigs {
         buildConfigField(
             STRING,
