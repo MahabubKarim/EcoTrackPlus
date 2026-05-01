@@ -3,6 +3,7 @@ package com.mmk.googledrive.data.mapper
 import com.mmk.googledrive.data.dto.*
 import com.mmk.googledrive.domain.model.*
 import kotlinx.datetime.Instant
+import kotlin.time.ExperimentalTime
 
 /**
  * Mappers for converting DTOs to domain models.
@@ -123,6 +124,7 @@ fun DriveFileQuery.toQueryString(): String {
 /**
  * Parse ISO 8601 date string to Instant.
  */
+@OptIn(ExperimentalTime::class)
 private fun String.toInstantOrNull(): Instant? = try {
     Instant.parse(this)
 } catch (e: Exception) {

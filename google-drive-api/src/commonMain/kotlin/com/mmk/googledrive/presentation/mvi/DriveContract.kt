@@ -64,6 +64,64 @@ data class DriveState(
      */
     val hasError: Boolean
         get() = error != null
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other == null || this::class != other::class) return false
+
+        other as DriveState
+
+        if (isLoadingFiles != other.isLoadingFiles) return false
+        if (hasMoreFiles != other.hasMoreFiles) return false
+        if (isUploading != other.isUploading) return false
+        if (isDownloading != other.isDownloading) return false
+        if (isLoading != other.isLoading) return false
+        if (authState != other.authState) return false
+        if (user != other.user) return false
+        if (files != other.files) return false
+        if (currentFolder != other.currentFolder) return false
+        if (nextPageToken != other.nextPageToken) return false
+        if (uploadProgress != other.uploadProgress) return false
+        if (lastUploadedFile != other.lastUploadedFile) return false
+        if (downloadProgress != other.downloadProgress) return false
+        if (!lastDownloadedContent.contentEquals(other.lastDownloadedContent)) return false
+        if (storageQuota != other.storageQuota) return false
+        if (selectedFiles != other.selectedFiles) return false
+        if (error != other.error) return false
+        if (errorMessage != other.errorMessage) return false
+        if (isAuthenticated != other.isAuthenticated) return false
+        if (isBusy != other.isBusy) return false
+        if (selectedCount != other.selectedCount) return false
+        if (hasError != other.hasError) return false
+
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = isLoadingFiles.hashCode()
+        result = 31 * result + hasMoreFiles.hashCode()
+        result = 31 * result + isUploading.hashCode()
+        result = 31 * result + isDownloading.hashCode()
+        result = 31 * result + isLoading.hashCode()
+        result = 31 * result + authState.hashCode()
+        result = 31 * result + (user?.hashCode() ?: 0)
+        result = 31 * result + files.hashCode()
+        result = 31 * result + (currentFolder?.hashCode() ?: 0)
+        result = 31 * result + (nextPageToken?.hashCode() ?: 0)
+        result = 31 * result + (uploadProgress?.hashCode() ?: 0)
+        result = 31 * result + (lastUploadedFile?.hashCode() ?: 0)
+        result = 31 * result + (downloadProgress?.hashCode() ?: 0)
+        result = 31 * result + (lastDownloadedContent?.contentHashCode() ?: 0)
+        result = 31 * result + (storageQuota?.hashCode() ?: 0)
+        result = 31 * result + selectedFiles.hashCode()
+        result = 31 * result + (error?.hashCode() ?: 0)
+        result = 31 * result + (errorMessage?.hashCode() ?: 0)
+        result = 31 * result + isAuthenticated.hashCode()
+        result = 31 * result + isBusy.hashCode()
+        result = 31 * result + selectedCount
+        result = 31 * result + hasError.hashCode()
+        return result
+    }
 }
 
 /**
